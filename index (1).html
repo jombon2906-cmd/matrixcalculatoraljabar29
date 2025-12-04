@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Kalkulator Gauss Jordan</title>
+<style>
+    body { font-family: Arial; margin: 20px; }
+    input { width: 60px; text-align: center; padding: 4px; }
+    table { margin: 15px 0; border-collapse: collapse; }
+    td { padding: 4px; }
+    .matrix-container { margin-top: 10px; }
+    button { padding: 10px 20px; cursor: pointer; }
+    #steps { background: #f5f5f5; padding: 15px; margin-top: 20px; white-space: pre; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<h2>Kalkulator Gauss–Jordan (Teknik Mesin universitas Bengkulu )</h2>
+
+<label>Pilih ukuran matriks:</label>
+<select id="size" onchange="buildMatrix()">
+    <option value="2x2">2 x 2</option>
+    <option value="3x3" selected>3 x 3</option>
+    <option value="3x4">3 x 4</option>
+    <option value="4x4">4 x 4</option>
+</select>
+
+<div id="matrixArea" class="matrix-container"></div>
+
+<button onclick="gaussJordan()">Proses Gauss–Jordan</button>
+
+<h3>Langkah-langkah:</h3>
+<div id="steps"></div>
+
+<h3>Hasil RREF:</h3>
+<pre id="hasil"></pre>
+
+<script>
+// Membuat input matriks sesuai ukuran
+function buildMatrix() {
+    let size = document.getElementById("size").value;
+    let [rows, cols] = size.split("x").map(Number);
+
+    let html = "<table>";
+    for (let r = 0; r < rows; r++) {
+        html += "<tr>";
+        for (let c = 0; c < cols; c++) {
+            html += `<td><input id="m${r}_${c}" type="number"></td>`;
+        }
+        html += "</tr>";
+    }
+    html += "</table>";
+
+    document.getElementById("matrixArea").innerHTML = html;
+}
+buildMatrix();
+
+// Fungsi Gauss–Jordan (RREF + langkah)
+function gaussJordan() {
+    let size = document.getElementById("size").value;
+    let [rows, cols] = size.split("x").map(Number);
+
+    // Ambil matriks
+    let M = [];
+    for (let r = 0; r < rows; r++) {
+        let row = [];
+        for (let c = 0; c < cols; c++) {
+            row.push(Number(document.getElementById(`m${r}_${c}`).value || 0));
+        }
+        M.push(row);
+    }
+
+    let steps = "";
+    let lead = 0;
+
+    for (let r = 0; r < rows; r++) {
+        if (lead >= cols) break;
+
+        let i = r;
+        while (M[i][lead] === 0) {
+            i++;
+            if (i === rows) {
+                i = r;
+                lead++;
+                if (lead === cols) break;
+            }
+        }
+
+        // Tukar baris jika perlu
+        if (i !== r) {
+            let temp = M[r];
+            M[r] = M[i];
+            M[i] = temp;
+            steps += `Tukar Baris ${r+1} ↔ Baris ${i+1}\n`;
+        }
+
+        // Normalisasi pivot menjadi 1
+        let pivot = M[r][lead];
+        if (pivot !== 0) {
+            for (let c = 0; c < cols; c++) M[r][c] /= pivot;
+            steps += `Bagi Baris ${r+1} dengan ${pivot}\n`;
+        }
+
+        // Jadikan kolom pivot menjadi nol pada baris lain
+        for (let i = 0; i < rows; i++) {
+            if (i !== r) {
+                let factor = M[i][lead];
+                for (let c = 0; c < cols; c++) {
+                    M[i][c] -= factor * M[r][c];
+                }
+                steps += `Baris ${i+1} = Baris ${i+1} - (${factor}) × Baris ${r+1}\n`;
+            }
+        }
+
+        lead++;
+        steps += "\nMatriks saat ini:\n" + printMatrix(M);
+    }
+
+    // Output
+    document.getElementById("steps").textContent = steps;
+    document.getElementById("hasil").textContent = printMatrix(M);
+}
+
+// Cetak matriks rapi
+function printMatrix(M) {
+    return M.map(row => row.map(v => {
+        // Pembulatan kecil agar -0 tidak muncul
+        if (Math.abs(v) < 1e-9) return "0";
+
+        // Jika bilangan bulat, tampilkan tanpa desimal
+        if (Number.isInteger(v)) return v.toString();
+
+        // Jika bukan bulat, tampilkan maksimal 3 digit tanpa nol berlebihan
+        return parseFloat(v.toFixed(3)).toString();
+    }).join("\t")).join("\n");
+}
+</script>
+
+</body>
+</html>
+
